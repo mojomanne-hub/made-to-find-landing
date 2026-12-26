@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { LichtBewegung } from "../components/licht-bewegung";
+import { schrift } from "./schrift";
 import "./licht.css";
-
-const schrift = localFont({ src: "./fonts/schibsted-grotesk.woff2", weight: "400 900", variable: "--schrift", display: "swap" });
 
 export const metadata: Metadata = {
   title: "MaDe to find: Nie wieder suchen",
@@ -33,7 +31,7 @@ const EINSATZ = [
   { bild: "ball", titel: "Verein", text: "Bälle, Material und Schlüssel, die jeder wiederfindet." }
 ];
 
-// Neuer Ratgeber? Einfach hier eine Zeile ergänzen (Bild liegt in public/licht/)
+// Neuer Ratgeber? Hier eine Zeile für die Startseite ergänzen, der Artikel selbst steht in lib/ratgeber.ts
 const RATGEBER = [
   { bild: "deko", slug: "weihnachtsdeko-verstauen", titel: "Weihnachtsdeko verstauen: Christbaum abschmücken ohne Chaos", text: "Kugeln bruchsicher lagern, Lichterketten ohne Knoten aufrollen und nächstes Jahr alles sofort finden." },
   { bild: "m-lit", slug: "keller-aufraeumen", titel: "Keller aufräumen: In 6 Schritten zu dauerhafter Ordnung", text: "Aussortieren, Kategorien bilden, Boxen beschriften. An einem Wochenende machbar." },
@@ -100,6 +98,7 @@ export default function Home() {
               <div className="lit" id="lit"><RegalBild art="lit" alt="" /></div>
               <div className="veil" />
               <div className="tag" id="tag"><b /><span /></div>
+              <div className="hinweis" id="hinweis">Tipp ins Regal und leuchte selbst</div>
             </div>
           </div>
         </section>
@@ -167,10 +166,10 @@ export default function Home() {
             <div className="rh"><h2>Ratgeber</h2><p>Kurze Anleitungen, mit denen Ordnung auch nach drei Wochen noch hält.</p></div>
             <div className="arts">
               {RATGEBER.map((r) => (
-                <a className="art" key={r.slug} href={`${APP_URL}/ratgeber/${r.slug}`}><Bild name={r.bild} /><h3>{r.titel}</h3><p>{r.text}</p><span>Ratgeber lesen</span></a>
+                <a className="art" key={r.slug} href={`/ratgeber/${r.slug}`}><Bild name={r.bild} /><h3>{r.titel}</h3><p>{r.text}</p><span>Ratgeber lesen</span></a>
               ))}
             </div>
-            <a className="btn s allr" href={`${APP_URL}/ratgeber`}>Alle Ratgeber ansehen</a>
+            <a className="btn s allr" href="/ratgeber">Alle Ratgeber ansehen</a>
           </div>
         </section>
 

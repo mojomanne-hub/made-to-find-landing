@@ -76,8 +76,7 @@ body:has(.licht) { background: #050F29; overflow-x: clip; }
 .licht h1 { font-weight: 500; font-size: clamp(33px,6.2vw,88px); line-height: 1; letter-spacing: -.035em; }
 .licht h2 { font-weight: 500; font-size: clamp(34px,4.8vw,64px); line-height: 1.04; letter-spacing: -.03em; }
 .licht h3 { font-weight: 500; font-size: 24px; line-height: 1.2; }
-.licht .pin { height: 320vh; }
-.licht .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.licht .stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
 .licht .scene { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
 .licht .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
 .licht .lit { position: absolute; inset: 0; -webkit-mask-image: radial-gradient(circle var(--rad) at var(--x) var(--y),#000 0,#000d 45%,#0006 72%,#0000 100%); mask-image: radial-gradient(circle var(--rad) at var(--x) var(--y),#000 0,#000d 45%,#0006 72%,#0000 100%); }
@@ -91,7 +90,6 @@ body:has(.licht) { background: #050F29; overflow-x: clip; }
 .licht .tag.on { opacity: 1; }
 .licht .after { display: none; }
 @media(max-width:800px){
-  .licht .pin { height: 260vh; }
   .licht .stage { display: flex; flex-direction: column; padding-top: 68px; }
   .licht .copy { height: auto; padding-top: 14px; padding-bottom: 12px; flex: none; }
   .licht .copy h1 { max-width: none; text-wrap: balance; }
@@ -108,7 +106,7 @@ body:has(.licht) { background: #050F29; overflow-x: clip; }
 @media(max-width:800px) and (max-height:620px){
   .licht .copy h1 { font-size: 28px; }
 }
-.licht .ex { height: 270vh; }
+.licht .ex { height: 145vh; }
 .licht .ex .in { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .licht .ex img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .licht .ex #near { object-position: 50% 25%; }
@@ -168,3 +166,13 @@ body:has(.licht) { background: #050F29; overflow-x: clip; }
 @media(max-width:800px){
   .licht .fuss .jahr { width: 100%; }
 }
+
+/* Handy: kurze Wege, damit man zuegig weiterkommt */
+@media (max-width: 800px) {
+  .licht .ex { height: 125svh; }
+}
+
+/* Hinweis im Regal, nur bei Touch; verschwindet nach dem ersten Tippen */
+.licht .hinweis { display: none; position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 8px; background: #071637e0; border: 1px solid var(--line2); font-size: 15px; font-weight: 500; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+.licht .hinweis.weg { opacity: 0; }
+@media (hover: none) { .licht .hinweis { display: block; } }

@@ -16,9 +16,6 @@ const ZIELE: { name: string; ort: string; desktop: Punkt; handy: Punkt; schild: 
   { name: "Fußball", ort: "Garage, Regal 2, unten", desktop: [0.7262, 0.8188], handy: [0.5668, 0.8265], schild: 0.9 }
 ];
 
-/** Reihenfolge, in der das Licht beim Scrollen wandert */
-const WEG = [0, 3, 1, 2];
-
 const klemme = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /** Lichtkegel, Scroll-Fahrt ins Fach, Überblendungen und kurzes Vibrieren. Zeichnet selbst nichts. */
@@ -30,7 +27,7 @@ export function LichtBewegung() {
     const { signal } = ende;
     const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const pin = $("pin"), stage = $("stage"), scene = $("scene"), lit = $("lit"), tag = $("tag"), chips = $("chips");
+    const pin = $("pin"), stage = $("stage"), scene = $("scene"), lit = $("lit"), tag = $("tag"), chips = $("chips"), hinweis = $("hinweis");
     const so = $("so"), innen = $("so-bild"), far = $("far"), near = $("near");
     const weg = Array.from($("way").children);
     const knoepfe = Array.from(chips.querySelectorAll("button"));
@@ -39,10 +36,9 @@ export function LichtBewegung() {
 
     let W = 0, H = 0, handy = false, bw = 0, bh = 0, ox = 0, oy = 0, basis = 0;
     let x = 0, y = 0, rad = 0, zx = 0, zy = 0, zr = 0;
-    let aktuell = 0, gehalten = -999, schild = -1, raf = 0, scrollRaf = 0;
+    let schild = -1, raf = 0, scrollRaf = 0;
 
     const vibriere = () => { try { navigator.vibrate?.(10); } catch { /* nicht unterstützt */ } };
-    const anteil = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return klemme(-r.top / (r.height - innerHeight)); };
 
     const messen = () => {
       W = scene.clientWidth; H = scene.clientHeight; handy = innerWidth <= 800;
@@ -85,6 +81,15 @@ export function LichtBewegung() {
       anstossen();
     };
 
+    // Wohin man zuletzt geleuchtet hat (Startpunkt: Akkuschrauber). Beim Weiterscrollen geht das ganze Regal an.
+    let hier: Punkt = [0, 0], hierSchild = 0;
+    const beleuchten = () => {
+      const f = klemme((-pin.getBoundingClientRect().top / innerHeight - 0.06) / 0.34);
+      const mitte = punkt(handy ? 0.5 : 0.697, 0.5);
+      leuchte([hier[0] + (mitte[0] - hier[0]) * f, hier[1] + (mitte[1] - hier[1]) * f], f > 0 ? -1 : hierSchild, basis + (Math.hypot(W, H) * 1.9 - basis) * f * f);
+    };
+    const leuchteAuf = (p: Punkt, i: number) => { hier = p; hierSchild = i; beleuchten(); };
+
     const beiZeiger = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("a,button")) return;
       const r = scene.getBoundingClientRect();
@@ -92,45 +97,35 @@ export function LichtBewegung() {
       const p: Punkt = [e.clientX - r.left, e.clientY - r.top];
       const i = ZIELE.findIndex((_, k) => { const q = ziel(k); return Math.hypot(q[0] - p[0], q[1] - p[1]) < bh * 0.075; });
       if (i >= 0 && i !== schild) vibriere();
-      gehalten = scrollY;
-      leuchte(p, i);
+      hinweis.classList.add("weg");
+      leuchteAuf(p, i);
     };
 
     const beiScroll = () => {
       scrollRaf = 0;
-      // 1. Regal: Licht wandert, am Ende wird alles hell
-      const p = anteil(pin);
-      scene.style.opacity = String(klemme((pin.getBoundingClientRect().bottom / innerHeight - 0.18) / 0.72));
-      if (Math.abs(scrollY - gehalten) > 50) {
-        gehalten = -999;
-        if (p < 0.02) leuchte(ziel(aktuell), aktuell);
-        else if (p < 0.74) {
-          const u = (p / 0.74) * (WEG.length - 1), i = Math.min(WEG.length - 2, Math.floor(u));
-          const f = klemme((u - i - 0.22) / 0.56), s = f * f * (3 - 2 * f), a = ziel(WEG[i]), b = ziel(WEG[i + 1]);
-          leuchte([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s], s < 0.04 ? WEG[i] : s > 0.96 ? WEG[i + 1] : -1);
-        } else {
-          const f = klemme((p - 0.74) / 0.16), a = ziel(2), c = punkt(handy ? 0.5 : 0.697, 0.5);
-          leuchte([a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], -1, basis + (Math.hypot(W, H) * 1.9 - basis) * f * f);
-        }
-      }
+      // 1. Regal: scrollt ganz normal mit, wird dabei hell und blendet dann aus
+      scene.style.opacity = String(klemme((pin.getBoundingClientRect().bottom / innerHeight - 0.08) / 0.5));
+      beleuchten();
       // 2. Fahrt ins richtige Fach
       const box = so.getBoundingClientRect(), top = box.top / innerHeight;
-      so.style.setProperty("--cut", `${(-24 + 24 * klemme(top * 2.2)).toFixed(1)}%`);
+      so.style.setProperty("--cut", `${(-24 + 24 * klemme(top * 9)).toFixed(1)}%`);
       innen.style.opacity = String(Math.min(klemme((1.02 - top) / 0.7), klemme((box.bottom / innerHeight - 0.12) / 0.75)));
-      const q = anteil(so), B = innen.clientWidth, T = innen.clientHeight, z = klemme(q / 0.5), e = z * z * (3 - 2 * z);
+      // beginnt schon beim Hereinscrollen, damit das Bild nur ganz kurz stehen bleibt
+      const vorlauf = 0.45 * innerHeight;
+      const q = klemme((vorlauf - box.top) / (vorlauf + box.height - innerHeight)), B = innen.clientWidth, T = innen.clientHeight, z = klemme(q / 0.72), e = z * z * (3 - 2 * z);
       const S = Math.max(B, T), X = (B - S) / 2 + 0.505 * S, Y = (T - S) / 2 + 0.53 * S;
       far.style.transformOrigin = `${X}px ${Y}px`;
       far.style.transform = `translate(${(B / 2 - X) * e}px,${(T * 0.42 - Y) * e}px) scale(${1 + 2 * e})`;
-      const n = klemme((q - 0.38) / 0.14);
+      const n = klemme((q - 0.5) / 0.2);
       far.style.opacity = String(1 - n);
       near.style.opacity = String(n);
-      near.style.transform = `scale(${1.22 - 0.22 * klemme((q - 0.38) / 0.5)})`;
-      weg.forEach((l, i) => l.classList.toggle("on", q >= [0, 0.12, 0.28, 0.46][i]));
+      near.style.transform = `scale(${1.22 - 0.22 * klemme((q - 0.5) / 0.5)})`;
+      weg.forEach((l, i) => l.classList.toggle("on", q >= [0, 0.15, 0.35, 0.6][i]));
     };
 
-    const neu = () => { messen(); schild = -9; gehalten = -999; beiScroll(); };
+    const neu = () => { messen(); schild = -9; if (hierSchild < 0) hierSchild = 0; hier = ziel(hierSchild); beiScroll(); };
 
-    knoepfe.forEach((b, i) => b.addEventListener("click", () => { aktuell = i; gehalten = scrollY; leuchte(ziel(i), i); }, { signal }));
+    knoepfe.forEach((b, i) => b.addEventListener("click", () => { hinweis.classList.add("weg"); leuchteAuf(ziel(i), i); }, { signal }));
     alle(".btn, .gp, .art, .chips button").forEach((b) => b.addEventListener("click", vibriere, { signal }));
     alle(".mob a").forEach((a) => a.addEventListener("click", () => a.closest("details")?.removeAttribute("open"), { signal }));
     stage.addEventListener("pointermove", beiZeiger, { signal });
